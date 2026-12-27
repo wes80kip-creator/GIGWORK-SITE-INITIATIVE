@@ -1,0 +1,6 @@
+{
+  "name": "GIGWORK SITE",
+  "description": "An all-in-one digital work and services marketplace connecting job seekers, freelancers, skilled professionals, employers, learners, trainers, affiliates, and institutions across Africa's digital economy and the global market.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
