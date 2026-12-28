@@ -14,7 +14,7 @@ export function CurrencySwitcher({
 
   const wrapperClass =
     variant === 'dark'
-      ? 'border-[#263A32] bg-[#172620] text-[#E5ECE9]'
+      ? 'border-[#263A32] bg-[#172620] text-[#E5ECE9] h-9'
       : variant === 'compact'
         ? 'border-[#DDE3E0] bg-white text-[#111916] h-10'
         : 'border-[#DDE3E0] bg-white text-[#111916] h-9';
@@ -42,7 +42,9 @@ export function CurrencySwitcher({
             value={item.code}
             className="bg-white text-[#111916]"
           >
-            {variant === 'compact' ? item.code : `${item.code} (${item.symbol}) — ${item.label}`}
+            {variant === 'compact'
+              ? `${item.code} (${item.symbol})`
+              : `${item.code} (${item.symbol}) — ${item.label}`}
           </option>
         ))}
       </select>

@@ -1,5 +1,5 @@
-import { useMemo, useState, type FormEvent } from 'react';
-import { Download } from 'lucide-react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Download, Mail } from 'lucide-react';
 import {
   ANALYTICS_MONTHLY_DATA,
   DEFAULT_WEBSITE_CONFIG,
@@ -631,12 +631,34 @@ export function WebsiteConfigPanel({
 }) {
   const [draft, setDraft] = useState<WebsiteConfig>(config);
   const [savedMsg, setSavedMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    setDraft(config);
+  }, [config]);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    onSave(draft);
-    setSavedMsg('Website configuration saved and applied to the live site.');
-    window.setTimeout(() => setSavedMsg(''), 3000);
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailPattern.test(draft.businessEmail.trim())) {
+      setErrorMsg('Please enter a valid business email address (e.g. info@gigworksite.com).');
+      setSavedMsg('');
+      return;
+    }
+    if (!emailPattern.test(draft.privacyEmail.trim())) {
+      setErrorMsg('Please enter a valid privacy contact email address.');
+      setSavedMsg('');
+      return;
+    }
+    setErrorMsg('');
+    onSave({
+      ...draft,
+      businessEmail: draft.businessEmail.trim(),
+      websiteUrl: draft.websiteUrl.trim(),
+      privacyEmail: draft.privacyEmail.trim(),
+    });
+    setSavedMsg('Website configuration saved and applied across the Admin Centre and live site.');
+    window.setTimeout(() => setSavedMsg(''), 3500);
   };
 
   return (
@@ -746,16 +768,68 @@ export function WebsiteConfigPanel({
               />
             </div>
           </div>
-          <div>
-            <label className="block text-xs font-medium text-[#111916] mb-1.5">
-              Privacy contact email
-            </label>
-            <input
-              type="email"
-              value={draft.privacyEmail}
-              onChange={(e) => setDraft({ ...draft, privacyEmail: e.target.value })}
-              className="w-full h-10 px-3 rounded-md border border-[#DDE3E0] bg-[#F7F8F7] text-sm focus:bg-white focus:border-[#0D5C3E] focus:outline-none"
-            />
+          <div className="pt-4 border-t border-[#EFF2F0] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-sm font-semibold text-[#111916]">
+                Business Contact &amp; Communications
+              </h3>
+              <a
+                href={`mailto:${draft.businessEmail}`}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0D5C3E] hover:underline"
+              >
+                <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                Open {draft.businessEmail}
+              </a>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="config-business-email"
+                  className="block text-xs font-medium text-[#111916] mb-1.5"
+                >
+                  Business email
+                </label>
+                <input
+                  id="config-business-email"
+                  type="email"
+                  value={draft.businessEmail}
+                  onChange={(e) => setDraft({ ...draft, businessEmail: e.target.value })}
+                  placeholder="info@gigworksite.com"
+                  className="w-full h-10 px-3 rounded-md border border-[#DDE3E0] bg-[#F7F8F7] text-sm focus:bg-white focus:border-[#0D5C3E] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="config-website-url"
+                  className="block text-xs font-medium text-[#111916] mb-1.5"
+                >
+                  Official website URL
+                </label>
+                <input
+                  id="config-website-url"
+                  type="url"
+                  value={draft.websiteUrl}
+                  onChange={(e) => setDraft({ ...draft, websiteUrl: e.target.value })}
+                  placeholder="https://www.gigworksite.com"
+                  className="w-full h-10 px-3 rounded-md border border-[#DDE3E0] bg-[#F7F8F7] text-sm focus:bg-white focus:border-[#0D5C3E] focus:outline-none"
+                />
+              </div>
+            </div>
+            <div>
+              <label
+                htmlFor="config-privacy-email"
+                className="block text-xs font-medium text-[#111916] mb-1.5"
+              >
+                Privacy contact email
+              </label>
+              <input
+                id="config-privacy-email"
+                type="email"
+                value={draft.privacyEmail}
+                onChange={(e) => setDraft({ ...draft, privacyEmail: e.target.value })}
+                className="w-full h-10 px-3 rounded-md border border-[#DDE3E0] bg-[#F7F8F7] text-sm focus:bg-white focus:border-[#0D5C3E] focus:outline-none"
+              />
+            </div>
           </div>
         </div>
 
@@ -770,6 +844,12 @@ export function WebsiteConfigPanel({
           />
           Require manual administrator approval for all institutional partnership applications
         </label>
+
+        {errorMsg && (
+          <p role="alert" className="text-sm font-medium text-[#B91C1C]">
+            {errorMsg}
+          </p>
+        )}
 
         {savedMsg && (
           <p role="status" className="text-sm font-medium text-[#0D5C3E]">

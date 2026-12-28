@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Globe, Mail } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { ResilientImage } from './components/ResilientImage';
 import { MarketplaceExplorer } from './components/MarketplaceExplorer';
@@ -19,6 +19,7 @@ import { DigitalAcademySection } from './components/academy/DigitalAcademySectio
 import { CoursePlayerModal } from './components/academy/CoursePlayerModal';
 import { InstructorSubmissionModal } from './components/academy/InstructorSubmissionModal';
 import { CurrencySwitcher } from './components/CurrencySwitcher';
+import { GoogleDriveVaultSection } from './components/GoogleDriveVaultSection';
 import {
   BOOKING_URL,
   CUSTOMER_SEGMENTS,
@@ -173,9 +174,10 @@ export default function App() {
   const [disputes, setDisputes] = useState<DisputeRecord[]>(() =>
     readJson<DisputeRecord[]>(STORAGE_KEYS.adminDisputes, INITIAL_DISPUTES)
   );
-  const [websiteConfig, setWebsiteConfig] = useState<WebsiteConfig>(() =>
-    readJson<WebsiteConfig>(STORAGE_KEYS.websiteConfig, DEFAULT_WEBSITE_CONFIG)
-  );
+  const [websiteConfig, setWebsiteConfig] = useState<WebsiteConfig>(() => ({
+    ...DEFAULT_WEBSITE_CONFIG,
+    ...readJson<Partial<WebsiteConfig>>(STORAGE_KEYS.websiteConfig, {}),
+  }));
 
   // Digital Academy persisted state
   const [academyCourses, setAcademyCourses] = useState<AcademyCourse[]>(() =>
@@ -900,6 +902,9 @@ export default function App() {
           onOpenInstructorModal={() => setInstructorModalOpen(true)}
         />
 
+        {/* Google Drive Cloud Vault & Asset Sync */}
+        <GoogleDriveVaultSection />
+
         {/* Membership Tiers, Project Posting Plans & Payment Partners */}
         <MembershipSection
           registrations={registrations}
@@ -1176,11 +1181,31 @@ export default function App() {
               >
                 <img
                   src="/assets/aistudio/FullLogo_3b04a688.jpg"
-                  alt="GIGWORK SITE — Since 2026"
+                  alt="GIGWORK SITE Logo 2026"
                   className="h-24 w-auto rounded-md object-contain"
                 />
               </a>
-              <p className="mt-3 text-sm leading-relaxed text-[#C9D4CF]">
+
+              <div className="mt-4 space-y-1.5 text-sm">
+                <a
+                  href={`mailto:${websiteConfig.businessEmail}`}
+                  className="flex items-center gap-2 text-[#E5ECE9] hover:text-white transition-colors w-fit"
+                >
+                  <Mail className="w-4 h-4 text-[#7FC3A8] shrink-0" aria-hidden="true" />
+                  <span>{websiteConfig.businessEmail}</span>
+                </a>
+                <a
+                  href={websiteConfig.websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-[#E5ECE9] hover:text-white transition-colors w-fit"
+                >
+                  <Globe className="w-4 h-4 text-[#7FC3A8] shrink-0" aria-hidden="true" />
+                  <span>{websiteConfig.websiteUrl}</span>
+                </a>
+              </div>
+
+              <p className="mt-4 text-sm leading-relaxed text-[#C9D4CF]">
                 Your Skills. Your Opportunities. Your Global Marketplace.
               </p>
               <p className="mt-2 text-xs text-[#91A59D]">
@@ -1214,6 +1239,11 @@ export default function App() {
                   <li>
                     <a href="#academy" className="hover:text-white transition-colors">
                       Digital Academy
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#drive-vault" className="hover:text-white transition-colors">
+                      Cloud Drive Vault
                     </a>
                   </li>
                   <li>

@@ -10,6 +10,7 @@ import {
   CreditCard,
   GraduationCap,
   Layers,
+  Mail,
   Menu,
   Percent,
   Settings,
@@ -257,7 +258,15 @@ export function AdminControlCentre(props: AdminControlCentreProps) {
         ))}
       </nav>
 
-      <div className="p-3 border-t border-[#263A32]">
+      <div className="p-3 border-t border-[#263A32] space-y-2.5">
+        <a
+          href={`mailto:${props.websiteConfig.businessEmail}`}
+          className="flex items-center gap-2 px-2.5 py-2 rounded-md text-xs text-[#C9D4CF] hover:bg-[#172620] hover:text-white transition-colors truncate"
+          title={`Business email: ${props.websiteConfig.businessEmail}`}
+        >
+          <Mail className="w-3.5 h-3.5 text-[#7FC3A8] shrink-0" aria-hidden="true" />
+          <span className="truncate">{props.websiteConfig.businessEmail}</span>
+        </a>
         <button
           type="button"
           onClick={props.onExit}
@@ -308,14 +317,23 @@ export function AdminControlCentre(props: AdminControlCentreProps) {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={props.onExit}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md border border-[#DDE3E0] bg-white text-xs font-medium text-[#111916] hover:bg-[#F7F8F7] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            Exit Admin
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            <a
+              href={`mailto:${props.websiteConfig.businessEmail}`}
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-[#48544F] hover:text-[#0D5C3E] transition-colors whitespace-nowrap"
+            >
+              <Mail className="w-3.5 h-3.5 text-[#0D5C3E]" aria-hidden="true" />
+              {props.websiteConfig.businessEmail}
+            </a>
+            <button
+              type="button"
+              onClick={props.onExit}
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md border border-[#DDE3E0] bg-white text-xs font-medium text-[#111916] hover:bg-[#F7F8F7] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              Exit Admin
+            </button>
+          </div>
         </header>
 
         <main className="flex-1 p-5 sm:p-8 max-w-[1320px] w-full mx-auto">

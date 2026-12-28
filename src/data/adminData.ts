@@ -151,6 +151,8 @@ export interface WebsiteConfig {
   bookingUrl: string;
   paypalUrl: string;
   paystackUrl: string;
+  businessEmail: string;
+  websiteUrl: string;
   privacyEmail: string;
   requireInstitutionalApproval: boolean;
 }
@@ -164,6 +166,8 @@ export const DEFAULT_WEBSITE_CONFIG: WebsiteConfig = {
   bookingUrl: BOOKING_URL,
   paypalUrl: PAYMENT_LINKS.paypal,
   paystackUrl: PAYMENT_LINKS.paystack,
+  businessEmail: 'info@gigworksite.com',
+  websiteUrl: 'https://www.gigworksite.com',
   privacyEmail: 'privacy@gigworksite.com',
   requireInstitutionalApproval: true,
 };

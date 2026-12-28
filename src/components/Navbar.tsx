@@ -5,6 +5,7 @@ import { CurrencySwitcher } from './CurrencySwitcher';
 const NAV_LINKS = [
   { label: 'Marketplace', href: '#marketplace' },
   { label: 'Academy', href: '#academy' },
+  { label: 'Cloud Drive', href: '#drive-vault' },
   { label: 'Memberships', href: '#memberships' },
   { label: 'Consultancy', href: '#consultancy' },
   { label: 'Partner', href: '#partner' },
@@ -23,7 +24,7 @@ export function Navbar({ onJoinClick }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-[#F7F8F7]/95 backdrop-blur-sm border-b border-[#DDE3E0]">
-      <div className="max-w-[1200px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-[1200px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
         {/* Zone 1: Official brand logo and wordmark */}
         <a
           href="#top"
@@ -39,10 +40,10 @@ export function Navbar({ onJoinClick }: NavbarProps) {
           </span>
         </a>
 
-        {/* Zone 2: 5 concise single-line text navigation links */}
+        {/* Zone 2: Concise single-line text navigation links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-7 text-sm font-medium text-[#48544F]"
+          className="hidden lg:flex items-center gap-5 text-sm font-medium text-[#48544F]"
         >
           {NAV_LINKS.map((link) => (
             <a
@@ -71,7 +72,7 @@ export function Navbar({ onJoinClick }: NavbarProps) {
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-md border border-[#DDE3E0] bg-white text-[#111916] hover:bg-[#EFF2F0] transition-colors cursor-pointer"
+            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-md border border-[#DDE3E0] bg-white text-[#111916] hover:bg-[#EFF2F0] transition-colors cursor-pointer"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -80,7 +81,7 @@ export function Navbar({ onJoinClick }: NavbarProps) {
 
       {/* Compact mobile navigation drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-[#DDE3E0] bg-white px-5 py-4 space-y-1">
+        <div className="lg:hidden border-t border-[#DDE3E0] bg-white px-5 py-4 space-y-1">
           {NAV_LINKS.map((link) => (
             <a
               key={link.href}
