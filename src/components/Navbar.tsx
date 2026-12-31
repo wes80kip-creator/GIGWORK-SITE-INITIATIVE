@@ -5,17 +5,17 @@ import { CurrencySwitcher } from './CurrencySwitcher';
 const NAV_LINKS = [
   { label: 'Marketplace', href: '#marketplace' },
   { label: 'Academy', href: '#academy' },
-  { label: 'Cloud Drive', href: '#drive-vault' },
   { label: 'Memberships', href: '#memberships' },
-  { label: 'Consultancy', href: '#consultancy' },
   { label: 'Partner', href: '#partner' },
 ];
 
 interface NavbarProps {
+  unreadAlerts?: number;
   onJoinClick: () => void;
+  onOpenDashboard: () => void;
 }
 
-export function Navbar({ onJoinClick }: NavbarProps) {
+export function Navbar({ unreadAlerts = 0, onJoinClick, onOpenDashboard }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleLinkClick = () => {
@@ -54,6 +54,13 @@ export function Navbar({ onJoinClick }: NavbarProps) {
               {link.label}
             </a>
           ))}
+          <button
+            type="button"
+            onClick={onOpenDashboard}
+            className="hover:text-[#0D5C3E] underline-offset-4 hover:underline transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Dashboard{unreadAlerts > 0 ? ` (${unreadAlerts})` : ''}
+          </button>
         </nav>
 
         {/* Zone 3: Currency switcher + single primary action */}
@@ -87,11 +94,24 @@ export function Navbar({ onJoinClick }: NavbarProps) {
               key={link.href}
               href={link.href}
               onClick={handleLinkClick}
-              className="flex items-center h-11 text-base font-medium text-[#111916] hover:text-[#0D5C3E] border-b border-[#EFF2F0] last:border-b-0"
+              className="flex items-center h-11 text-base font-medium text-[#111916] hover:text-[#0D5C3E] border-b border-[#EFF2F0]"
             >
               {link.label}
             </a>
           ))}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileOpen(false);
+              onOpenDashboard();
+            }}
+            className="w-full flex items-center justify-between h-11 text-base font-medium text-[#0D5C3E] border-b border-[#EFF2F0] cursor-pointer"
+          >
+            <span>My Dashboard</span>
+            {unreadAlerts > 0 && (
+              <span className="font-mono text-xs tabular-nums">{unreadAlerts} unread</span>
+            )}
+          </button>
           <div className="pt-3 flex items-center justify-between gap-3">
             <span className="text-xs font-medium text-[#48544F]">Display currency</span>
             <CurrencySwitcher variant="compact" />

@@ -9,6 +9,7 @@ import {
   CheckSquare,
   CreditCard,
   GraduationCap,
+  HardDrive,
   Layers,
   Mail,
   Menu,
@@ -35,6 +36,7 @@ import {
 import type { MembershipRegistration } from '../MembershipSignupModal';
 import { InstitutionalReviewPanel } from './InstitutionalReviewPanel';
 import { AcademyAdminPanel } from './AcademyAdminPanel';
+import { GoogleDriveVaultSection } from '../GoogleDriveVaultSection';
 import type { InstructorSubmission } from '../../data/academyData';
 import {
   EmployersPanel,
@@ -68,6 +70,8 @@ interface AdminControlCentreProps {
   websiteConfig: WebsiteConfig;
   instructorSubmissions: InstructorSubmission[];
   liveAcademyCourseCount: number;
+  walletBalance: number;
+  onAdminUpdateWallet: (nextBalance: number, reason: string) => void;
   onUpdateUserStatus: (id: string, status: AdminUserRecord['status']) => void;
   onUpdateEmployer: (id: string, patch: Partial<EmployerRecord>) => void;
   onUpdateFreelancer: (
@@ -129,7 +133,10 @@ const NAV_GROUPS: Array<{
   },
   {
     title: 'System',
-    items: [{ id: 'config', label: 'Website Config', icon: Settings }],
+    items: [
+      { id: 'drive', label: 'Google Drive Vault', icon: HardDrive },
+      { id: 'config', label: 'Website Config', icon: Settings },
+    ],
   },
 ];
 
@@ -147,6 +154,7 @@ const MODULE_TITLES: Record<AdminModuleId, string> = {
   affiliates: 'Affiliate Commissions',
   withdrawals: 'Withdrawal Approvals',
   disputes: 'Complaints & Disputes',
+  drive: 'Google Drive Vault & Asset Sync',
   config: 'Website Configuration',
 };
 
@@ -396,17 +404,25 @@ export function AdminControlCentre(props: AdminControlCentreProps) {
             />
           )}
           {activeModule === 'payments' && (
-            <PaymentsPanel payments={props.payments} onUpdateStatus={props.onUpdatePayment} />
+            <PaymentsPanel
+              payments={props.payments}
+              walletBalance={props.walletBalance}
+              restrictWalletBalances={props.websiteConfig.restrictWalletBalances}
+              onUpdateStatus={props.onUpdatePayment}
+              onAdminUpdateWallet={props.onAdminUpdateWallet}
+            />
           )}
           {activeModule === 'affiliates' && (
             <AffiliatesPanel
               commissions={props.affiliates}
+              restrictAffiliateBalances={props.websiteConfig.restrictAffiliateBalances}
               onUpdateStatus={props.onUpdateAffiliate}
             />
           )}
           {activeModule === 'withdrawals' && (
             <WithdrawalsPanel
               withdrawals={props.withdrawals}
+              restrictAffiliateBalances={props.websiteConfig.restrictAffiliateBalances}
               onUpdateStatus={props.onUpdateWithdrawal}
             />
           )}
@@ -416,6 +432,7 @@ export function AdminControlCentre(props: AdminControlCentreProps) {
               onUpdateDispute={props.onUpdateDispute}
             />
           )}
+          {activeModule === 'drive' && <GoogleDriveVaultSection embedded />}
           {activeModule === 'config' && (
             <WebsiteConfigPanel config={props.websiteConfig} onSave={props.onSaveConfig} />
           )}

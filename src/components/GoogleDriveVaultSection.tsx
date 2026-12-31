@@ -23,7 +23,7 @@ interface DriveFile {
 
 const SCOPES = 'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/drive.file';
 
-export function GoogleDriveVaultSection() {
+export function GoogleDriveVaultSection({ embedded = false }: { embedded?: boolean }) {
   const [token, setToken] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -185,13 +185,15 @@ export function GoogleDriveVaultSection() {
   };
 
   if (!token) {
-    return (
-      <section id="drive-vault" className="py-20 sm:py-24 bg-white border-t border-[#DDE3E0] scroll-mt-16">
-        <div className="max-w-[1000px] mx-auto px-5 sm:px-8">
-          <div className="rounded-xl border border-[#DDE3E0] bg-[#F7F8F7] p-8 sm:p-12 text-center max-w-2xl mx-auto space-y-6">
-            <div className="w-14 h-14 rounded-full bg-[#E6F0EC] text-[#0D5C3E] flex items-center justify-center mx-auto">
-              <HardDrive className="w-7 h-7" aria-hidden="true" />
-            </div>
+    const signInCard = (
+      <div
+        className={`rounded-xl border border-[#DDE3E0] p-8 sm:p-12 text-center max-w-2xl mx-auto space-y-6 ${
+          embedded ? 'bg-white' : 'bg-[#F7F8F7]'
+        }`}
+      >
+        <div className="w-14 h-14 rounded-full bg-[#E6F0EC] text-[#0D5C3E] flex items-center justify-center mx-auto">
+          <HardDrive className="w-7 h-7" aria-hidden="true" />
+        </div>
 
             <div className="space-y-2">
               <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#111916]">
@@ -232,15 +234,22 @@ export function GoogleDriveVaultSection() {
             <p className="text-xs text-[#66736D]">
               Secured with OAuth 2.0. We request access only to your Google Drive files with permission.
             </p>
-          </div>
-        </div>
+      </div>
+    );
+
+    if (embedded) {
+      return <div className="py-4">{signInCard}</div>;
+    }
+
+    return (
+      <section id="drive-vault" className="py-20 sm:py-24 bg-white border-t border-[#DDE3E0] scroll-mt-16">
+        <div className="max-w-[1000px] mx-auto px-5 sm:px-8">{signInCard}</div>
       </section>
     );
   }
 
-  return (
-    <section id="drive-vault" className="py-20 sm:py-24 bg-white border-t border-[#DDE3E0] scroll-mt-16">
-      <div className="max-w-[1200px] mx-auto px-5 sm:px-8 space-y-8">
+  const connectedContent = (
+    <div className="space-y-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[#DDE3E0]">
           <div>
             <div className="flex items-center gap-2 text-xs font-medium text-[#0D5C3E]">
@@ -377,6 +386,19 @@ export function GoogleDriveVaultSection() {
           </div>
         )}
       </div>
+  );
+
+  if (embedded) {
+    return (
+      <div className="rounded-lg border border-[#DDE3E0] bg-white p-6 sm:p-8">
+        {connectedContent}
+      </div>
+    );
+  }
+
+  return (
+    <section id="drive-vault" className="py-20 sm:py-24 bg-white border-t border-[#DDE3E0] scroll-mt-16">
+      <div className="max-w-[1200px] mx-auto px-5 sm:px-8">{connectedContent}</div>
     </section>
   );
 }

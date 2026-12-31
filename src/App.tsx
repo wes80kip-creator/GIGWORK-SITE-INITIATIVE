@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Globe, Mail } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Briefcase, Globe, Mail, Users } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { ResilientImage } from './components/ResilientImage';
 import { MarketplaceExplorer } from './components/MarketplaceExplorer';
@@ -12,18 +12,40 @@ import {
 } from './components/MembershipSignupModal';
 import { ProjectPlansModal } from './components/ProjectPlansModal';
 import { OnboardingSection, type PartnerSubmission } from './components/OnboardingSection';
-import { DetailModal } from './components/DetailModal';
+import { DetailModal, type ListingSubmissionPayload } from './components/DetailModal';
 import { PrivacyPolicyModal } from './components/PrivacyPolicyModal';
 import { AdminControlCentre } from './components/admin/AdminControlCentre';
 import { DigitalAcademySection } from './components/academy/DigitalAcademySection';
 import { CoursePlayerModal } from './components/academy/CoursePlayerModal';
 import { InstructorSubmissionModal } from './components/academy/InstructorSubmissionModal';
 import { CurrencySwitcher } from './components/CurrencySwitcher';
-import { GoogleDriveVaultSection } from './components/GoogleDriveVaultSection';
+import { TestimonialsSection } from './components/TestimonialsSection';
+import { UserDashboard } from './components/dashboard/UserDashboard';
+import {
+  APPLICATION_STATUS_LABELS,
+  BOOKING_STATUS_LABELS,
+  INITIAL_JOB_APPLICATIONS,
+  INITIAL_MESSAGE_THREADS,
+  INITIAL_NOTIFICATIONS,
+  INITIAL_SECURITY_SETTINGS,
+  INITIAL_SERVICE_BOOKINGS,
+  INITIAL_USER_PROFILE,
+  type AppNotification,
+  type ApplicationStatus,
+  type BookingStatus,
+  type DashboardRole,
+  type JobApplication,
+  type LegalTab,
+  type MessageThread,
+  type SecuritySettings,
+  type ServiceBooking,
+  type UserProfile,
+} from './data/platformPortalData';
 import {
   BOOKING_URL,
   CUSTOMER_SEGMENTS,
   ECOSYSTEM_COMPARISON,
+  MARKETPLACE_LISTINGS,
   MARKETPLACE_PILLARS,
   MEDIA_ASSETS,
   ROLE_OPTIONS,
@@ -31,6 +53,7 @@ import {
   type MarketplaceListing,
 } from './data/marketplaceData';
 import {
+  MEMBERSHIP_TIERS,
   PROJECT_POSTING_PLANS,
   type MembershipTier,
   type ProjectPlanId,
@@ -93,6 +116,12 @@ const STORAGE_KEYS = {
   academyReviews: 'gigwork_academy_reviews_v1',
   academyLearnerName: 'gigwork_academy_learner_name_v1',
   instructorSubmissions: 'gigwork_academy_instructor_subs_v1',
+  userProfile: 'gigwork_user_profile_v1',
+  securitySettings: 'gigwork_security_settings_v1',
+  jobApplications: 'gigwork_job_applications_v1',
+  serviceBookings: 'gigwork_service_bookings_v1',
+  messageThreads: 'gigwork_message_threads_v1',
+  notifications: 'gigwork_notifications_v1',
 };
 
 function readJson<T>(key: string, fallback: T): T {
@@ -135,10 +164,14 @@ export default function App() {
     readJson<MarketplaceListing[]>(STORAGE_KEYS.customListings, [])
   );
   const [plansModalOpen, setPlansModalOpen] = useState(false);
-  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
   const [adminOpen, setAdminOpen] = useState(() =>
     typeof window !== 'undefined' ? window.location.hash === '#admin' : false
   );
+  const [dashboardOpen, setDashboardOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.location.hash === '#dashboard' : false
+  );
+  const [dashboardRole, setDashboardRole] = useState<DashboardRole>('freelancer');
 
   // Administrator Control Centre persisted state
   const [adminUsers, setAdminUsers] = useState<AdminUserRecord[]>(() =>
@@ -174,10 +207,17 @@ export default function App() {
   const [disputes, setDisputes] = useState<DisputeRecord[]>(() =>
     readJson<DisputeRecord[]>(STORAGE_KEYS.adminDisputes, INITIAL_DISPUTES)
   );
-  const [websiteConfig, setWebsiteConfig] = useState<WebsiteConfig>(() => ({
-    ...DEFAULT_WEBSITE_CONFIG,
-    ...readJson<Partial<WebsiteConfig>>(STORAGE_KEYS.websiteConfig, {}),
-  }));
+  const [websiteConfig, setWebsiteConfig] = useState<WebsiteConfig>(() => {
+    const saved = readJson<Partial<WebsiteConfig>>(STORAGE_KEYS.websiteConfig, {});
+    return {
+      ...DEFAULT_WEBSITE_CONFIG,
+      ...saved,
+      globalReach:
+        !saved.globalReach || saved.globalReach === '100%' ? '72%' : saved.globalReach,
+      restrictWalletBalances:
+        typeof saved.restrictWalletBalances === 'boolean' ? saved.restrictWalletBalances : true,
+    };
+  });
 
   // Digital Academy persisted state
   const [academyCourses, setAcademyCourses] = useState<AcademyCourse[]>(() =>
@@ -207,8 +247,31 @@ export default function App() {
   const [activeCourseId, setActiveCourseId] = useState<string | null>(null);
   const [instructorModalOpen, setInstructorModalOpen] = useState(false);
 
+  // User Portal state (Dashboards, Applications, Bookings, Messaging, Notifications, Security)
+  const [userProfile, setUserProfile] = useState<UserProfile>(() =>
+    readJson<UserProfile>(STORAGE_KEYS.userProfile, INITIAL_USER_PROFILE)
+  );
+  const [securitySettings, setSecuritySettings] = useState<SecuritySettings>(() =>
+    readJson<SecuritySettings>(STORAGE_KEYS.securitySettings, INITIAL_SECURITY_SETTINGS)
+  );
+  const [jobApplications, setJobApplications] = useState<JobApplication[]>(() =>
+    readJson<JobApplication[]>(STORAGE_KEYS.jobApplications, INITIAL_JOB_APPLICATIONS)
+  );
+  const [serviceBookings, setServiceBookings] = useState<ServiceBooking[]>(() =>
+    readJson<ServiceBooking[]>(STORAGE_KEYS.serviceBookings, INITIAL_SERVICE_BOOKINGS)
+  );
+  const [messageThreads, setMessageThreads] = useState<MessageThread[]>(() =>
+    readJson<MessageThread[]>(STORAGE_KEYS.messageThreads, INITIAL_MESSAGE_THREADS)
+  );
+  const [notifications, setNotifications] = useState<AppNotification[]>(() =>
+    readJson<AppNotification[]>(STORAGE_KEYS.notifications, INITIAL_NOTIFICATIONS)
+  );
+
   useEffect(() => {
-    const syncHash = () => setAdminOpen(window.location.hash === '#admin');
+    const syncHash = () => {
+      setAdminOpen(window.location.hash === '#admin');
+      setDashboardOpen(window.location.hash === '#dashboard');
+    };
     window.addEventListener('hashchange', syncHash);
     return () => window.removeEventListener('hashchange', syncHash);
   }, []);
@@ -310,6 +373,12 @@ export default function App() {
         STORAGE_KEYS.instructorSubmissions,
         JSON.stringify(instructorSubmissions)
       );
+      window.localStorage.setItem(STORAGE_KEYS.userProfile, JSON.stringify(userProfile));
+      window.localStorage.setItem(STORAGE_KEYS.securitySettings, JSON.stringify(securitySettings));
+      window.localStorage.setItem(STORAGE_KEYS.jobApplications, JSON.stringify(jobApplications));
+      window.localStorage.setItem(STORAGE_KEYS.serviceBookings, JSON.stringify(serviceBookings));
+      window.localStorage.setItem(STORAGE_KEYS.messageThreads, JSON.stringify(messageThreads));
+      window.localStorage.setItem(STORAGE_KEYS.notifications, JSON.stringify(notifications));
     } catch {
       // Ignore storage quota errors
     }
@@ -332,6 +401,12 @@ export default function App() {
     academyReviews,
     academyLearnerName,
     instructorSubmissions,
+    userProfile,
+    securitySettings,
+    jobApplications,
+    serviceBookings,
+    messageThreads,
+    notifications,
   ]);
 
   const scrollToSection = (id: string) => {
@@ -348,8 +423,133 @@ export default function App() {
     setSavedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
   };
 
-  const handleSubmitListingAction = (listing: MarketplaceListing) => {
+  const pushNotification = (
+    category: AppNotification['category'],
+    title: string,
+    message: string
+  ) => {
+    setNotifications((prev) => [
+      {
+        id: `ntf-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        category,
+        title,
+        message,
+        timestamp: nowStamp(),
+        read: false,
+      },
+      ...prev,
+    ]);
+  };
+
+  const handleSubmitListingAction = (
+    listing: MarketplaceListing,
+    payload: ListingSubmissionPayload
+  ) => {
     setAppliedIds((prev) => (prev.includes(listing.id) ? prev : [...prev, listing.id]));
+    const today = new Date().toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+
+    if (listing.category === 'services') {
+      const match = listing.rateLabel.replace(/,/g, '').match(/\$(\d+(?:\.\d+)?)/);
+      const amount = match ? Number(match[1]) : 0;
+      const method =
+        websiteConfig.restrictWalletBalances && payload.paymentMethod === 'GIGWORK Wallet'
+          ? 'Paystack'
+          : (payload.paymentMethod ?? 'Paystack');
+      const ref = payload.paymentReference ?? `PST-${Math.floor(10000 + Math.random() * 90000)}`;
+
+      if (!websiteConfig.restrictWalletBalances && method === 'GIGWORK Wallet' && amount > 0) {
+        setWalletBalance((prev) => Math.max(0, Number((prev - amount).toFixed(2))));
+      }
+
+      setServiceBookings((prev) => [
+        {
+          id: `bkg-${Date.now()}`,
+          listingId: listing.id,
+          serviceTitle: listing.title,
+          providerName: listing.organization,
+          clientName: payload.name,
+          clientEmail: payload.email,
+          brief: payload.note || 'Standard package booking requested.',
+          priceAmount: amount,
+          priceLabel: listing.rateLabel,
+          paymentMethod: method,
+          paymentReference: ref,
+          status: 'pending',
+          createdAt: today,
+        },
+        ...prev,
+      ]);
+
+      if (amount > 0) {
+        setPayments((prev) => [
+          {
+            id: `pay-srv-${Date.now()}`,
+            reference: ref,
+            payer: payload.name,
+            purpose: `Service Booking: ${listing.title}`,
+            partner: method,
+            amount,
+            status: 'completed',
+            date: today,
+          },
+          ...prev,
+        ]);
+      }
+
+      pushNotification(
+        'booking',
+        'Service booking confirmed',
+        `Booked "${listing.title}" via ${method} (${ref}). Track milestones inside your Member Portal.`
+      );
+      setMessageThreads((prev) => [
+        {
+          id: `thr-${Date.now()}`,
+          participant: listing.organization,
+          participantRole: 'Service Provider',
+          subject: `Booking: ${listing.title}`,
+          contextType: 'service',
+          unread: false,
+          updatedAt: today,
+          messages: [
+            {
+              id: `msg-${Date.now()}`,
+              sender: 'me',
+              senderName: payload.name,
+              body: payload.note || `Hi, I booked ${listing.title} (${ref}). Looking forward to starting!`,
+              timestamp: nowStamp(),
+            },
+          ],
+        },
+        ...prev,
+      ]);
+      return;
+    }
+
+    setJobApplications((prev) => [
+      {
+        id: `app-${Date.now()}`,
+        listingId: listing.id,
+        jobTitle: listing.title,
+        organization: listing.organization,
+        applicantName: payload.name,
+        applicantEmail: payload.email,
+        note: payload.note,
+        rateLabel: listing.rateLabel,
+        status: 'submitted',
+        appliedAt: today,
+        updatedAt: today,
+      },
+      ...prev,
+    ]);
+    pushNotification(
+      'application',
+      'Application submitted',
+      `Your request for "${listing.title}" at ${listing.organization} is now tracked in your Freelancer Dashboard.`
+    );
   };
 
   const handleJoinRole = (roleLabel: string) => {
@@ -362,7 +562,43 @@ export default function App() {
   };
 
   const handleTopUpWallet = (amount: number) => {
+    if (websiteConfig.restrictWalletBalances) {
+      pushNotification(
+        'payment',
+        'Wallet top-up blocked',
+        'Platform account wallet balances are restricted and managed exclusively by Admin.'
+      );
+      return;
+    }
     setWalletBalance((prev) => Number((prev + amount).toFixed(2)));
+  };
+
+  const handleAdminUpdateWallet = (nextBalance: number, reason: string) => {
+    const safeBalance = Math.max(0, Number(nextBalance.toFixed(2)));
+    const delta = Number((safeBalance - walletBalance).toFixed(2));
+    setWalletBalance(safeBalance);
+    setPayments((prev) => [
+      {
+        id: `pay-adm-wal-${Date.now()}`,
+        reference: `ADM-WAL-${Date.now().toString().slice(-6)}`,
+        payer: 'Administrator',
+        purpose: reason,
+        partner: 'GIGWORK Wallet',
+        amount: Math.abs(delta),
+        status: 'completed',
+        date: new Date().toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        }),
+      },
+      ...prev,
+    ]);
+    pushNotification(
+      'payment',
+      'Platform wallet updated by Admin',
+      `${reason}. Updated balance: $${safeBalance.toFixed(2)}.`
+    );
   };
 
   const handleSubscribeProjectPlan = (planId: ProjectPlanId) => {
@@ -373,6 +609,14 @@ export default function App() {
       return {
         ok: true,
         message: `${plan.name} is already active (${Math.max(0, plan.monthlyQuota - quotaUsed)} of ${plan.monthlyQuota} posts remaining).`,
+      };
+    }
+
+    if (websiteConfig.restrictWalletBalances) {
+      return {
+        ok: false,
+        message:
+          'Platform account wallet balances are restricted and managed exclusively by Admin. Please pay via Paystack or PayPal checkout below, or ask Admin to allocate your plan.',
       };
     }
 
@@ -431,6 +675,7 @@ export default function App() {
 
   const openAdmin = () => {
     window.location.hash = 'admin';
+    setDashboardOpen(false);
     setAdminOpen(true);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
@@ -440,6 +685,22 @@ export default function App() {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
     setAdminOpen(false);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const openDashboard = (role: DashboardRole = 'freelancer') => {
+    setDashboardRole(role);
+    window.location.hash = 'dashboard';
+    setAdminOpen(false);
+    setDashboardOpen(true);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const exitDashboard = () => {
+    if (window.location.hash === '#dashboard') {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    setDashboardOpen(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -518,6 +779,7 @@ export default function App() {
       approved: 'Approved',
       rejected: 'Rejected',
     };
+    const targetApp = institutionalApps.find((a) => a.id === id);
     setInstitutionalApps((prev) =>
       prev.map((app) =>
         app.id === id
@@ -538,6 +800,13 @@ export default function App() {
           : app
       )
     );
+    if (targetApp) {
+      pushNotification(
+        'institution',
+        `Partnership update: ${labelMap[status]}`,
+        `${targetApp.institutionName}: ${note}`
+      );
+    }
   };
 
   const handleEnrollAcademyCourse = (
@@ -683,9 +952,315 @@ export default function App() {
     }
   };
 
+  const handleUpdateApplicationStatus = (appId: string, status: ApplicationStatus) => {
+    const today = new Date().toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    const target = jobApplications.find((a) => a.id === appId);
+    setJobApplications((prev) =>
+      prev.map((a) => (a.id === appId ? { ...a, status, updatedAt: today } : a))
+    );
+    if (target) {
+      pushNotification(
+        'application',
+        `Application marked ${APPLICATION_STATUS_LABELS[status]}`,
+        `${target.applicantName} for "${target.jobTitle}" was updated to ${APPLICATION_STATUS_LABELS[status]}.`
+      );
+    }
+  };
+
+  const handleUpdateBookingStatus = (bookingId: string, status: BookingStatus) => {
+    const target = serviceBookings.find((b) => b.id === bookingId);
+    setServiceBookings((prev) => prev.map((b) => (b.id === bookingId ? { ...b, status } : b)));
+    if (target) {
+      pushNotification(
+        'booking',
+        `Order ${BOOKING_STATUS_LABELS[status]}`,
+        `"${target.serviceTitle}" (${target.clientName}) moved to ${BOOKING_STATUS_LABELS[status]}.`
+      );
+    }
+  };
+
+  const handlePublishServiceFromPortal = (listing: MarketplaceListing) => {
+    setCustomListings((prev) => [listing, ...prev]);
+    setAdminServices((prev) => [
+      {
+        id: listing.id,
+        type: 'service',
+        title: listing.title,
+        owner: listing.organization,
+        location: listing.location,
+        rateLabel: listing.rateLabel,
+        status: 'pending',
+        submittedAt: 'Just now',
+        reviewerNote: 'Submitted from Service Provider Studio.',
+      },
+      ...prev,
+    ]);
+    pushNotification(
+      'booking',
+      'Service package published',
+      `"${listing.title}" is live on the marketplace and queued for verification.`
+    );
+    return {
+      ok: true,
+      message: `Published "${listing.title}" to the marketplace and notified the Admin review queue.`,
+    };
+  };
+
+  const handleAffiliateWithdrawalRequest = (amount: number, method: string) => {
+    if (websiteConfig.restrictAffiliateBalances) {
+      return {
+        ok: false,
+        message: 'Affiliate balance withdrawals are currently restricted by platform policy.',
+      };
+    }
+    if (!Number.isFinite(amount) || amount < 10) {
+      return { ok: false, message: 'Minimum withdrawal request is $10.00.' };
+    }
+    const today = new Date().toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    const safeMethod = (
+      ['M-Pesa', 'Paystack', 'Flutterwave', 'PayPal', 'Stripe', 'GIGWORK Wallet'].includes(method)
+        ? method
+        : 'Paystack'
+    ) as WithdrawalRecord['method'];
+    setWithdrawals((prev) => [
+      {
+        id: `wd-${Date.now()}`,
+        userName: userProfile.fullName,
+        role: 'Affiliate Partner',
+        method: safeMethod,
+        destination: userProfile.email,
+        amount,
+        status: 'pending',
+        requestedAt: today,
+        note: 'Submitted from Affiliate Dashboard.',
+      },
+      ...prev,
+    ]);
+    pushNotification(
+      'affiliate',
+      'Withdrawal request submitted',
+      `Requested $${amount.toFixed(2)} via ${safeMethod}. Pending administrator approval.`
+    );
+    return {
+      ok: true,
+      message: `Withdrawal request for $${amount.toFixed(2)} submitted via ${safeMethod}.`,
+    };
+  };
+
+  const handleSendReply = (threadId: string, body: string) => {
+    setMessageThreads((prev) =>
+      prev.map((t) =>
+        t.id === threadId
+          ? {
+              ...t,
+              unread: false,
+              updatedAt: 'Just now',
+              messages: [
+                ...t.messages,
+                {
+                  id: `msg-${Date.now()}`,
+                  sender: 'me',
+                  senderName: userProfile.fullName,
+                  body,
+                  timestamp: nowStamp(),
+                },
+              ],
+            }
+          : t
+      )
+    );
+  };
+
+  const handleRenewMembership = (tierId: string, paystackRef: string) => {
+    const tier = MEMBERSHIP_TIERS.find((t) => t.id === tierId);
+    if (!tier) return;
+    const today = new Date().toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    setRegistrations((prev) => ({
+      ...prev,
+      [tier.id]: {
+        tierId: tier.id,
+        tierName: tier.name,
+        priceLabel: tier.priceLabel,
+        status: 'active',
+        fullName: userProfile.fullName,
+        email: userProfile.email,
+        paymentPartner: `Paystack (${paystackRef})`,
+        registeredAt: today,
+        details: { country: userProfile.country, phone: userProfile.phone },
+      },
+    }));
+    setPayments((prev) => [
+      {
+        id: `pay-mem-${Date.now()}`,
+        reference: paystackRef,
+        payer: userProfile.fullName,
+        purpose: `Membership Renewal: ${tier.name}`,
+        partner: 'Paystack',
+        amount: tier.priceAmount,
+        status: 'completed',
+        date: today,
+      },
+      ...prev,
+    ]);
+    pushNotification(
+      'membership',
+      'Membership renewed',
+      `${tier.name} is active for 12 months via Paystack (${paystackRef}).`
+    );
+  };
+
+  const handleSubmitInstitutionAppFromPortal = (app: InstitutionalApplication) => {
+    setInstitutionalApps((prev) => [app, ...prev]);
+    pushNotification(
+      'institution',
+      'Institutional application received',
+      `${app.institutionName} submitted for verification. You will be alerted upon decision.`
+    );
+  };
+
+  const handleExportAccountData = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      profile: userProfile,
+      registrations,
+      walletBalance,
+      jobApplications,
+      serviceBookings,
+      enrolledCourseIds: academyEnrolledIds,
+      certificatesPassed: academyQuizPassed,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `gigwork-account-backup-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    pushNotification('security', 'Account backup exported', 'Downloaded a JSON copy of your account records.');
+  };
+
+  const unreadAlertsCount =
+    notifications.filter((n) => !n.read).length + messageThreads.filter((t) => t.unread).length;
+
   const activeCourse = activeCourseId
     ? academyCourses.find((c) => c.id === activeCourseId) ?? null
     : null;
+
+  if (dashboardOpen) {
+    const allListings = [...customListings, ...MARKETPLACE_LISTINGS];
+    const savedListingObjects = allListings.filter((l) => savedIds.includes(l.id));
+    const enrolledCourseObjects = academyCourses.filter((c) => academyEnrolledIds.includes(c.id));
+
+    return (
+      <>
+        <UserDashboard
+          initialRole={dashboardRole}
+          profile={userProfile}
+          security={securitySettings}
+          applications={jobApplications}
+          bookings={serviceBookings}
+          savedListings={savedListingObjects}
+          customListings={customListings}
+          enrolledCourses={enrolledCourseObjects}
+          completedLessonsMap={academyCompletedLessons}
+          quizPassedMap={academyQuizPassed}
+          registrations={registrations}
+          payments={payments}
+          affiliates={affiliates}
+          withdrawals={withdrawals}
+          institutionalApps={institutionalApps}
+          threads={messageThreads}
+          notifications={notifications}
+          walletBalance={walletBalance}
+          quotaLabel={
+            activePlanObj
+              ? `${activePlanObj.name} · ${Math.max(0, activePlanObj.monthlyQuota - quotaUsed)} of ${activePlanObj.monthlyQuota} left`
+              : 'No active plan'
+          }
+          restrictAffiliateBalances={websiteConfig.restrictAffiliateBalances}
+          restrictWalletBalances={websiteConfig.restrictWalletBalances}
+          businessEmail={websiteConfig.businessEmail}
+          onExit={exitDashboard}
+          onBrowseMarketplace={(cat) => {
+            exitDashboard();
+            setActiveCategory(cat);
+            window.setTimeout(() => scrollToSection('marketplace'), 60);
+          }}
+          onOpenCourse={(courseId) => setActiveCourseId(courseId)}
+          onOpenProjectPlans={() => setPlansModalOpen(true)}
+          onUpdateApplicationStatus={handleUpdateApplicationStatus}
+          onPostJob={handlePublishProjectWithAdmin}
+          onUpdateBookingStatus={handleUpdateBookingStatus}
+          onPublishService={handlePublishServiceFromPortal}
+          onRequestWithdrawal={handleAffiliateWithdrawalRequest}
+          onSendReply={handleSendReply}
+          onMarkThreadRead={(threadId) =>
+            setMessageThreads((prev) =>
+              prev.map((t) => (t.id === threadId ? { ...t, unread: false } : t))
+            )
+          }
+          onMarkNotificationRead={(id) =>
+            setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)))
+          }
+          onMarkAllNotificationsRead={() =>
+            setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+          }
+          onRenewMembership={handleRenewMembership}
+          onSubmitInstitutionApp={handleSubmitInstitutionAppFromPortal}
+          onSaveProfile={(next) => {
+            setUserProfile(next);
+            pushNotification('security', 'Profile updated', 'Your verified account profile details were saved.');
+          }}
+          onUpdateSecurity={(next) => {
+            setSecuritySettings(next);
+            pushNotification('security', 'Security settings updated', 'Your safeguard preferences were saved.');
+          }}
+          onExportData={handleExportAccountData}
+        />
+
+        <ProjectPlansModal
+          open={plansModalOpen}
+          activePlanId={activeProjectPlanId}
+          walletBalance={walletBalance}
+          quotaUsed={quotaUsed}
+          restrictAffiliateBalances={websiteConfig.restrictAffiliateBalances}
+          restrictWalletBalances={websiteConfig.restrictWalletBalances}
+          onClose={() => setPlansModalOpen(false)}
+          onTopUpWallet={handleTopUpWallet}
+          onSubscribePlan={handleSubscribeProjectPlan}
+          onPublishProject={handlePublishProjectWithAdmin}
+        />
+
+        <CoursePlayerModal
+          course={activeCourse}
+          enrolled={activeCourse ? academyEnrolledIds.includes(activeCourse.id) : false}
+          completedLessons={activeCourse ? academyCompletedLessons[activeCourse.id] ?? [] : []}
+          quizPassed={activeCourse ? Boolean(academyQuizPassed[activeCourse.id]) : false}
+          learnerName={academyLearnerName || userProfile.fullName}
+          customReviews={activeCourse ? academyReviews[activeCourse.id] ?? [] : []}
+          restrictAffiliateBalances={websiteConfig.restrictAffiliateBalances}
+          onClose={() => setActiveCourseId(null)}
+          onLearnerNameChange={setAcademyLearnerName}
+          onEnroll={handleEnrollAcademyCourse}
+          onToggleLessonComplete={handleToggleLessonComplete}
+          onPassQuiz={handlePassQuiz}
+          onAddReview={handleAddCourseReview}
+        />
+      </>
+    );
+  }
 
   if (adminOpen) {
     return (
@@ -705,6 +1280,8 @@ export default function App() {
         websiteConfig={websiteConfig}
         instructorSubmissions={instructorSubmissions}
         liveAcademyCourseCount={academyCourses.filter((c) => !c.status || c.status === 'approved').length}
+        walletBalance={walletBalance}
+        onAdminUpdateWallet={handleAdminUpdateWallet}
         onUpdateUserStatus={(id, status) =>
           setAdminUsers((prev) => prev.map((u) => (u.id === id ? { ...u, status } : u)))
         }
@@ -772,7 +1349,11 @@ export default function App() {
           {websiteConfig.announcementText}
         </div>
       )}
-      <Navbar onJoinClick={() => scrollToSection('partner')} />
+      <Navbar
+        unreadAlerts={unreadAlertsCount}
+        onJoinClick={() => scrollToSection('partner')}
+        onOpenDashboard={() => openDashboard('freelancer')}
+      />
 
       <main className="flex-1">
         {/* Hero Section */}
@@ -781,61 +1362,124 @@ export default function App() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
               <div className="lg:col-span-6 flex flex-col justify-center py-2">
                 <p className="text-sm font-medium text-[#0D5C3E]">
-                  Global digital work &amp; services marketplace · Africa-focused
+                  Africa-focused · Connecting talent and opportunities worldwide.
                 </p>
 
-                <h1 className="mt-4 font-display font-semibold tracking-tight text-[#111916] leading-[1.08] [text-wrap:balance] text-[clamp(2.25rem,4.1vw,3.75rem)]">
-                  One marketplace connecting skilled people to work, clients, and growth
+                <h1 className="mt-3 font-display font-semibold tracking-tight text-[#111916] leading-[1.08] [text-wrap:balance] text-[clamp(2.1rem,3.6vw,3.35rem)]">
+                  Your Skills. Your Opportunities. Your Global Marketplace.
                 </h1>
 
-                <p className="mt-5 text-base sm:text-[17px] leading-relaxed text-[#48544F] max-w-xl">
-                  GIGWORK SITE brings remote employment, freelance contracts, bookable professional
-                  services, practical digital training, and referral earning together in a single
-                  accessible destination.
+                <p className="mt-4 text-base sm:text-[17px] font-medium leading-relaxed text-[#111916] max-w-xl">
+                  Discover opportunities, connect with clients, hire skilled professionals, book
+                  services and develop the digital skills you need to succeed.
                 </p>
 
-                <div className="mt-8 flex flex-wrap items-center gap-5">
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('marketplace')}
-                    className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-md bg-[#0D5C3E] text-white text-sm font-medium hover:bg-[#09452E] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    Explore Marketplace
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-
-                  <a
-                    href="#consultancy"
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[#111916] hover:text-[#0D5C3E] underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-                  >
-                    Book consultation
-                  </a>
+                <div className="mt-3 space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[#48544F] max-w-xl">
+                  <p>
+                    GIGWORK SITE is a digital marketplace connecting freelancers, job seekers,
+                    employers, businesses, service providers, agencies and institutions across Africa
+                    and beyond.
+                  </p>
+                  <p>
+                    Whether you&apos;re looking for work, growing your business, offering
+                    professional services or building new skills, your next opportunity starts here.
+                  </p>
                 </div>
 
-                <div className="mt-8 pt-6 border-t border-[#DDE3E0] grid grid-cols-3 gap-4 sm:gap-8">
-                  <div>
-                    <p className="font-mono text-2xl sm:text-3xl font-medium text-[#0D5C3E] tabular-nums">
-                      {websiteConfig.clientsEngaged}
-                    </p>
-                    <p className="mt-1 text-xs sm:text-sm font-medium text-[#48544F]">
-                      Clients engaged
-                    </p>
-                  </div>
-                  <div>
-                    <p className="font-mono text-2xl sm:text-3xl font-medium text-[#0D5C3E] tabular-nums">
-                      {websiteConfig.clientsEnrolled}
-                    </p>
-                    <p className="mt-1 text-xs sm:text-sm font-medium text-[#48544F]">
-                      Clients enrolled
-                    </p>
-                  </div>
-                  <div>
-                    <p className="font-mono text-2xl sm:text-3xl font-medium text-[#0D5C3E] tabular-nums">
-                      {websiteConfig.globalReach}
-                    </p>
-                    <p className="mt-1 text-xs sm:text-sm font-medium text-[#48544F]">
-                      Global reach
-                    </p>
+                {/* Clear 3-path audience intent buttons */}
+                <div className="mt-7 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleExploreCategory('jobs')}
+                    className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-md bg-[#0D5C3E] text-white text-sm font-medium hover:bg-[#09452E] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Briefcase className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    Find Opportunities
+                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleJoinRole(ROLE_OPTIONS[2])}
+                    className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-md bg-[#111916] text-white text-sm font-medium hover:bg-[#263A32] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    Hire Professionals
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleExploreCategory('services')}
+                    className="inline-flex items-center justify-center gap-1.5 h-12 px-5 rounded-md border border-[#111916] bg-white text-[#111916] text-sm font-medium hover:bg-[#EFF2F0] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Explore Services
+                    <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="mt-6 space-y-2 text-xs sm:text-sm text-[#48544F]">
+                  <p className="font-medium text-[#111916]">
+                    Join a growing community of talent, businesses and opportunity seekers.
+                  </p>
+                  <p className="text-xs text-[#66736D] leading-relaxed">
+                    Affordable annual memberships <span className="mx-1.5 text-[#C1CBC6]">|</span>{' '}
+                    Professional connections <span className="mx-1.5 text-[#C1CBC6]">|</span>{' '}
+                    Digital skills <span className="mx-1.5 text-[#C1CBC6]">|</span>{' '}
+                    Business opportunities
+                  </p>
+                  <p className="text-xs text-[#48544F] flex items-center gap-2 flex-wrap pt-1">
+                    <span className="font-medium text-[#111916]">Member dashboards:</span>
+                    {(
+                      [
+                        ['freelancer', 'Freelancer'],
+                        ['employer', 'Employer'],
+                        ['provider', 'Service Provider'],
+                        ['affiliate', 'Affiliate'],
+                      ] as const
+                    ).map(([id, label], idx) => (
+                      <span key={id} className="inline-flex items-center gap-2">
+                        {idx > 0 && <span aria-hidden="true" className="text-[#C1CBC6]">·</span>}
+                        <button
+                          type="button"
+                          onClick={() => openDashboard(id)}
+                          className="text-[#0D5C3E] hover:underline underline-offset-2 font-medium cursor-pointer"
+                        >
+                          {label}
+                        </button>
+                      </span>
+                    ))}
+                  </p>
+                </div>
+
+                <div className="mt-6 pt-5 border-t border-[#DDE3E0]">
+                  <p className="text-xs font-medium text-[#0D5C3E] mb-3">
+                    Connecting talent and opportunities worldwide.
+                  </p>
+                  <div className="grid grid-cols-3 gap-4 sm:gap-8">
+                    <div>
+                      <p className="font-mono text-2xl sm:text-3xl font-medium text-[#0D5C3E] tabular-nums">
+                        {websiteConfig.clientsEngaged}
+                      </p>
+                      <p className="mt-1 text-xs sm:text-sm font-medium text-[#48544F]">
+                        Clients engaged
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-mono text-2xl sm:text-3xl font-medium text-[#0D5C3E] tabular-nums">
+                        {websiteConfig.clientsEnrolled}
+                      </p>
+                      <p className="mt-1 text-xs sm:text-sm font-medium text-[#48544F]">
+                        Clients enrolled
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-mono text-2xl sm:text-3xl font-medium text-[#0D5C3E] tabular-nums">
+                        {websiteConfig.globalReach}
+                      </p>
+                      <p className="mt-1 text-xs sm:text-sm font-medium text-[#48544F]">
+                        Global reach
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -901,9 +1545,6 @@ export default function App() {
           onOpenCourse={(course) => setActiveCourseId(course.id)}
           onOpenInstructorModal={() => setInstructorModalOpen(true)}
         />
-
-        {/* Google Drive Cloud Vault & Asset Sync */}
-        <GoogleDriveVaultSection />
 
         {/* Membership Tiers, Project Posting Plans & Payment Partners */}
         <MembershipSection
@@ -1156,6 +1797,12 @@ export default function App() {
           </div>
         </section>
 
+        {/* Verified Trust, Testimonials & Policy Transparency */}
+        <TestimonialsSection
+          businessEmail={websiteConfig.businessEmail}
+          onOpenLegal={(tab) => setLegalTab(tab)}
+        />
+
         {/* Consultancy & Live Client Bookings */}
         <ConsultancySection />
 
@@ -1165,7 +1812,7 @@ export default function App() {
           onRoleChange={setSelectedRole}
           latestSubmission={latestSubmission}
           onSubmit={(submission) => setLatestSubmission(submission)}
-          onOpenPrivacy={() => setPrivacyOpen(true)}
+          onOpenPrivacy={() => setLegalTab('privacy')}
         />
       </main>
 
@@ -1242,11 +1889,6 @@ export default function App() {
                     </a>
                   </li>
                   <li>
-                    <a href="#drive-vault" className="hover:text-white transition-colors">
-                      Cloud Drive Vault
-                    </a>
-                  </li>
-                  <li>
                     <button
                       type="button"
                       onClick={() => handleExploreCategory('affiliates')}
@@ -1288,10 +1930,37 @@ export default function App() {
                   <li>
                     <button
                       type="button"
-                      onClick={() => setPrivacyOpen(true)}
+                      onClick={() => openDashboard('freelancer')}
+                      className="hover:text-white transition-colors cursor-pointer"
+                    >
+                      User Dashboard
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => setLegalTab('privacy')}
                       className="hover:text-white transition-colors cursor-pointer"
                     >
                       Privacy Policy
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => setLegalTab('terms')}
+                      className="hover:text-white transition-colors cursor-pointer"
+                    >
+                      Terms &amp; Conditions
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => setLegalTab('refund')}
+                      className="hover:text-white transition-colors cursor-pointer"
+                    >
+                      Refund Policy
                     </button>
                   </li>
                   <li>
@@ -1358,10 +2027,26 @@ export default function App() {
               <span aria-hidden="true">·</span>
               <button
                 type="button"
-                onClick={() => setPrivacyOpen(true)}
+                onClick={() => setLegalTab('privacy')}
                 className="text-[#C9D4CF] hover:text-white underline underline-offset-2 transition-colors cursor-pointer"
               >
                 Privacy Policy
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={() => setLegalTab('terms')}
+                className="text-[#C9D4CF] hover:text-white underline underline-offset-2 transition-colors cursor-pointer"
+              >
+                Terms
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={() => setLegalTab('refund')}
+                className="text-[#C9D4CF] hover:text-white underline underline-offset-2 transition-colors cursor-pointer"
+              >
+                Refund Policy
               </button>
               <span aria-hidden="true">·</span>
               <button
@@ -1386,18 +2071,28 @@ export default function App() {
         listing={selectedListing}
         isSaved={selectedListing ? savedIds.includes(selectedListing.id) : false}
         hasApplied={selectedListing ? appliedIds.includes(selectedListing.id) : false}
+        walletBalance={walletBalance}
+        restrictAffiliateBalances={websiteConfig.restrictAffiliateBalances}
+        restrictWalletBalances={websiteConfig.restrictWalletBalances}
+        defaultName={userProfile.fullName}
+        defaultEmail={userProfile.email}
         onClose={() => setSelectedListing(null)}
         onToggleSave={handleToggleSave}
-        onSubmitAction={(listing) => handleSubmitListingAction(listing)}
-        onOpenPrivacy={() => setPrivacyOpen(true)}
+        onSubmitAction={(listing, payload) => handleSubmitListingAction(listing, payload)}
+        onOpenPrivacy={() => setLegalTab('terms')}
+        onOpenDashboard={() =>
+          openDashboard(selectedListing?.category === 'services' ? 'provider' : 'freelancer')
+        }
       />
 
       <MembershipSignupModal
         tier={activeTierModal?.tier ?? null}
         initialMode={activeTierModal?.mode ?? 'subscribe'}
+        restrictAffiliateBalances={websiteConfig.restrictAffiliateBalances}
+        restrictWalletBalances={websiteConfig.restrictWalletBalances}
         onClose={() => setActiveTierModal(null)}
         onComplete={handleMembershipCompleteSync}
-        onOpenPrivacy={() => setPrivacyOpen(true)}
+        onOpenPrivacy={() => setLegalTab('privacy')}
       />
 
       <ProjectPlansModal
@@ -1405,13 +2100,20 @@ export default function App() {
         activePlanId={activeProjectPlanId}
         walletBalance={walletBalance}
         quotaUsed={quotaUsed}
+        restrictAffiliateBalances={websiteConfig.restrictAffiliateBalances}
+        restrictWalletBalances={websiteConfig.restrictWalletBalances}
         onClose={() => setPlansModalOpen(false)}
         onTopUpWallet={handleTopUpWallet}
         onSubscribePlan={handleSubscribeProjectPlan}
         onPublishProject={handlePublishProjectWithAdmin}
       />
 
-      <PrivacyPolicyModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
+      <PrivacyPolicyModal
+        open={legalTab !== null}
+        initialTab={legalTab ?? 'privacy'}
+        contactEmail={websiteConfig.businessEmail}
+        onClose={() => setLegalTab(null)}
+      />
 
       <CoursePlayerModal
         course={activeCourse}
@@ -1420,6 +2122,7 @@ export default function App() {
         quizPassed={activeCourse ? Boolean(academyQuizPassed[activeCourse.id]) : false}
         learnerName={academyLearnerName}
         customReviews={activeCourse ? academyReviews[activeCourse.id] ?? [] : []}
+        restrictAffiliateBalances={websiteConfig.restrictAffiliateBalances}
         onClose={() => setActiveCourseId(null)}
         onLearnerNameChange={setAcademyLearnerName}
         onEnroll={handleEnrollAcademyCourse}

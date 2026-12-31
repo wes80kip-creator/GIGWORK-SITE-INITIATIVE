@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Download, Mail } from 'lucide-react';
+import { Download, Lock, Mail } from 'lucide-react';
 import {
   ANALYTICS_MONTHLY_DATA,
   DEFAULT_WEBSITE_CONFIG,
@@ -133,7 +133,7 @@ export function AnalyticsPanel({
                 Memberships, project posting plans, and service fees (Jul – Dec 2026)
               </p>
             </div>
-            <span className="font-mono text-xs text-[#0D5C3E] tabular-nums">Global reach 100%</span>
+            <span className="font-mono text-xs text-[#0D5C3E] tabular-nums">Global reach 72%</span>
           </div>
 
           <div className="grid grid-cols-6 gap-3 items-end h-52 pt-4">
@@ -192,12 +192,45 @@ export function AnalyticsPanel({
 /* ---------------- PAYMENT MONITORING ---------------- */
 export function PaymentsPanel({
   payments,
+  walletBalance,
+  restrictWalletBalances,
   onUpdateStatus,
+  onAdminUpdateWallet,
 }: {
   payments: PaymentRecord[];
+  walletBalance: number;
+  restrictWalletBalances: boolean;
   onUpdateStatus: (id: string, status: PaymentRecord['status']) => void;
+  onAdminUpdateWallet: (nextBalance: number, reason: string) => void;
 }) {
   const [partnerFilter, setPartnerFilter] = useState<'all' | PaymentRecord['partner']>('all');
+  const [walletInput, setWalletInput] = useState('25');
+  const [walletNote, setWalletNote] = useState('');
+  const [walletFeedback, setWalletFeedback] = useState<string | null>(null);
+
+  const handleWalletAction = (mode: 'credit' | 'debit' | 'set') => {
+    const amount = Number(walletInput);
+    if (!Number.isFinite(amount) || amount < 0) {
+      setWalletFeedback('Enter a valid non-negative USD amount.');
+      return;
+    }
+    const next =
+      mode === 'credit'
+        ? Number((walletBalance + amount).toFixed(2))
+        : mode === 'debit'
+          ? Math.max(0, Number((walletBalance - amount).toFixed(2)))
+          : Number(amount.toFixed(2));
+    const reason =
+      walletNote.trim() ||
+      (mode === 'credit'
+        ? `Admin wallet credit (+$${amount.toFixed(2)})`
+        : mode === 'debit'
+          ? `Admin wallet debit (-$${amount.toFixed(2)})`
+          : `Admin balance override ($${next.toFixed(2)})`);
+    onAdminUpdateWallet(next, reason);
+    setWalletNote('');
+    setWalletFeedback(`Platform wallet updated to $${next.toFixed(2)} (${reason}).`);
+  };
 
   const filtered = useMemo(
     () =>
@@ -244,6 +277,84 @@ export function PaymentsPanel({
           <Download className="w-3.5 h-3.5" aria-hidden="true" />
           Download CSV
         </button>
+      </div>
+
+      {/* Admin-Only Platform Account Wallet Control */}
+      <div className="rounded-lg border border-[#DDE3E0] bg-white p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#EFF2F0]">
+          <div>
+            <h3 className="font-display text-base font-semibold text-[#111916] flex items-center gap-2">
+              <Lock className="w-4 h-4 text-[#0D5C3E]" aria-hidden="true" />
+              Platform Account Wallet (Admin Managed)
+            </h3>
+            <p className="text-xs text-[#66736D] mt-0.5">
+              {restrictWalletBalances
+                ? 'User spending and self-funded top-ups are currently restricted. Only Admin can adjust this balance.'
+                : 'Users are currently allowed to use and fund wallet balances.'}
+            </p>
+          </div>
+          <div className="sm:text-right">
+            <p className="text-[11px] text-[#66736D]">Current balance</p>
+            <p className="font-mono text-2xl font-medium text-[#0D5C3E] tabular-nums">
+              ${walletBalance.toFixed(2)}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div className="md:col-span-3">
+            <label className="block text-xs font-medium text-[#111916] mb-1">Amount (USD)</label>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={walletInput}
+              onChange={(e) => setWalletInput(e.target.value)}
+              className="w-full h-9 px-3 rounded-md border border-[#DDE3E0] bg-[#F7F8F7] text-sm font-mono focus:bg-white focus:border-[#0D5C3E] focus:outline-none"
+            />
+          </div>
+          <div className="md:col-span-5">
+            <label className="block text-xs font-medium text-[#111916] mb-1">
+              Adjustment reason (logged to ledger)
+            </label>
+            <input
+              type="text"
+              value={walletNote}
+              onChange={(e) => setWalletNote(e.target.value)}
+              placeholder="e.g. Manual bank deposit confirmation"
+              className="w-full h-9 px-3 rounded-md border border-[#DDE3E0] bg-[#F7F8F7] text-sm focus:bg-white focus:border-[#0D5C3E] focus:outline-none"
+            />
+          </div>
+          <div className="md:col-span-4 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleWalletAction('credit')}
+              className="flex-1 h-9 px-3 rounded-md bg-[#0D5C3E] text-white text-xs font-medium hover:bg-[#09452E] cursor-pointer whitespace-nowrap"
+            >
+              Credit (+)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleWalletAction('debit')}
+              className="flex-1 h-9 px-3 rounded-md border border-[#DDE3E0] bg-white text-[#111916] text-xs font-medium hover:bg-[#F7F8F7] cursor-pointer whitespace-nowrap"
+            >
+              Debit (−)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleWalletAction('set')}
+              className="flex-1 h-9 px-3 rounded-md bg-[#111916] text-white text-xs font-medium hover:bg-[#263A32] cursor-pointer whitespace-nowrap"
+            >
+              Set
+            </button>
+          </div>
+        </div>
+
+        {walletFeedback && (
+          <p className="text-xs font-medium text-[#0D5C3E]" role="status">
+            {walletFeedback}
+          </p>
+        )}
       </div>
 
       <div className="flex items-center gap-1 p-1 bg-[#EFF2F0] rounded-lg overflow-x-auto w-fit max-w-full">
@@ -325,9 +436,11 @@ export function PaymentsPanel({
 /* ---------------- AFFILIATE COMMISSIONS ---------------- */
 export function AffiliatesPanel({
   commissions,
+  restrictAffiliateBalances = true,
   onUpdateStatus,
 }: {
   commissions: AffiliateCommissionRecord[];
+  restrictAffiliateBalances?: boolean;
   onUpdateStatus: (id: string, status: AffiliateCommissionRecord['status']) => void;
 }) {
   return (
@@ -341,6 +454,21 @@ export function AffiliatesPanel({
           ambassadors.
         </p>
       </div>
+
+      {restrictAffiliateBalances && (
+        <div
+          role="note"
+          className="rounded-lg border border-[#B45309]/30 bg-[#FEF3C7]/45 px-4 py-3 text-xs text-[#78350F] flex items-start gap-2.5"
+        >
+          <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#B45309]" aria-hidden="true" />
+          <p className="leading-relaxed">
+            <strong>Affiliate balances are restricted.</strong> Users cannot spend affiliate
+            commission balances on memberships, project posting plans, courses, or marketplace
+            services. Outbound affiliate payouts are held until this restriction is lifted in{' '}
+            <strong>Website Config</strong>.
+          </p>
+        </div>
+      )}
 
       <div className="border border-[#DDE3E0] rounded-lg bg-white overflow-x-auto">
         <table className="w-full text-left text-sm min-w-[780px]">
@@ -407,11 +535,16 @@ export function AffiliatesPanel({
 /* ---------------- WITHDRAWAL APPROVALS ---------------- */
 export function WithdrawalsPanel({
   withdrawals,
+  restrictAffiliateBalances = true,
   onUpdateStatus,
 }: {
   withdrawals: WithdrawalRecord[];
+  restrictAffiliateBalances?: boolean;
   onUpdateStatus: (id: string, status: WithdrawalRecord['status'], note: string) => void;
 }) {
+  const isAffiliateWithdrawal = (role: string) =>
+    /affiliate|digital agent partner/i.test(role);
+
   return (
     <div className="space-y-5">
       <div>
@@ -424,61 +557,93 @@ export function WithdrawalsPanel({
         </p>
       </div>
 
-      <div className="border border-[#DDE3E0] rounded-lg bg-white divide-y divide-[#DDE3E0]">
-        {withdrawals.map((wd) => (
-          <div
-            key={wd.id}
-            className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-          >
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-xs text-[#66736D] flex-wrap">
-                <span>{wd.role}</span>
-                <span aria-hidden="true">·</span>
-                <span>{wd.method}</span>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums">{wd.destination}</span>
-                <span aria-hidden="true">·</span>
-                <span className={`font-medium capitalize ${FIN_STYLE[wd.status]}`}>
-                  {wd.status.replace('_', ' ')}
-                </span>
-              </div>
-              <p className="font-display text-lg font-semibold text-[#111916]">
-                {wd.userName}{' '}
-                <span className="font-mono text-base font-medium text-[#0D5C3E] tabular-nums ml-2">
-                  ${wd.amount.toFixed(2)}
-                </span>
-              </p>
-              <p className="text-xs text-[#66736D]">
-                Requested {wd.requestedAt}
-                {wd.note ? ` · ${wd.note}` : ''}
-              </p>
-            </div>
+      {restrictAffiliateBalances && (
+        <div
+          role="note"
+          className="rounded-lg border border-[#B45309]/30 bg-[#FEF3C7]/45 px-4 py-3 text-xs text-[#78350F] flex items-start gap-2.5"
+        >
+          <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#B45309]" aria-hidden="true" />
+          <p className="leading-relaxed">
+            <strong>Affiliate balance payouts locked.</strong> Affiliate and Digital Agent Partner
+            withdrawal approvals are disabled while affiliate balance restrictions are active in{' '}
+            <strong>Website Config</strong>.
+          </p>
+        </div>
+      )}
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => onUpdateStatus(wd.id, 'approved', 'Approved for disbursement.')}
-                className="h-9 px-3.5 rounded-md bg-[#0D5C3E] text-white text-xs font-medium hover:bg-[#09452E] cursor-pointer"
-              >
-                Approve Payout
-              </button>
-              <button
-                type="button"
-                onClick={() => onUpdateStatus(wd.id, 'on_hold', 'Placed on hold for audit.')}
-                className="h-9 px-3.5 rounded-md border border-[#B45309] text-[#B45309] text-xs font-medium hover:bg-[#FEF3C7]/40 cursor-pointer"
-              >
-                Hold
-              </button>
-              <button
-                type="button"
-                onClick={() => onUpdateStatus(wd.id, 'rejected', 'Rejected — destination mismatch.')}
-                className="h-9 px-3.5 rounded-md border border-[#B91C1C] text-[#B91C1C] text-xs font-medium hover:bg-[#FEF2F2] cursor-pointer"
-              >
-                Reject
-              </button>
+      <div className="border border-[#DDE3E0] rounded-lg bg-white divide-y divide-[#DDE3E0]">
+        {withdrawals.map((wd) => {
+          const lockedByPolicy = restrictAffiliateBalances && isAffiliateWithdrawal(wd.role);
+          return (
+            <div
+              key={wd.id}
+              className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-xs text-[#66736D] flex-wrap">
+                  <span>{wd.role}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{wd.method}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono tabular-nums">{wd.destination}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className={`font-medium capitalize ${FIN_STYLE[wd.status]}`}>
+                    {wd.status.replace('_', ' ')}
+                  </span>
+                </div>
+                <p className="font-display text-lg font-semibold text-[#111916]">
+                  {wd.userName}{' '}
+                  <span className="font-mono text-base font-medium text-[#0D5C3E] tabular-nums ml-2">
+                    ${wd.amount.toFixed(2)}
+                  </span>
+                </p>
+                <p className="text-xs text-[#66736D]">
+                  Requested {wd.requestedAt}
+                  {wd.note ? ` · ${wd.note}` : ''}
+                </p>
+                {lockedByPolicy && (
+                  <p className="text-xs font-medium text-[#B45309] inline-flex items-center gap-1 pt-0.5">
+                    <Lock className="w-3 h-3" aria-hidden="true" />
+                    Restricted — affiliate balances cannot be withdrawn or spent.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={lockedByPolicy}
+                  onClick={() => onUpdateStatus(wd.id, 'approved', 'Approved for disbursement.')}
+                  className="h-9 px-3.5 rounded-md bg-[#0D5C3E] text-white text-xs font-medium hover:bg-[#09452E] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  Approve Payout
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateStatus(
+                      wd.id,
+                      'on_hold',
+                      lockedByPolicy
+                        ? 'Held under affiliate balance restriction policy.'
+                        : 'Placed on hold for audit.'
+                    )
+                  }
+                  className="h-9 px-3.5 rounded-md border border-[#B45309] text-[#B45309] text-xs font-medium hover:bg-[#FEF3C7]/40 cursor-pointer"
+                >
+                  Hold
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onUpdateStatus(wd.id, 'rejected', 'Rejected — destination mismatch.')}
+                  className="h-9 px-3.5 rounded-md border border-[#B91C1C] text-[#B91C1C] text-xs font-medium hover:bg-[#FEF2F2] cursor-pointer"
+                >
+                  Reject
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
@@ -843,6 +1008,30 @@ export function WebsiteConfigPanel({
             className="w-4 h-4 accent-[#0D5C3E]"
           />
           Require manual administrator approval for all institutional partnership applications
+        </label>
+
+        <label className="flex items-center gap-2.5 text-sm text-[#48544F] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={draft.restrictAffiliateBalances}
+            onChange={(e) =>
+              setDraft({ ...draft, restrictAffiliateBalances: e.target.checked })
+            }
+            className="w-4 h-4 accent-[#0D5C3E]"
+          />
+          Restrict users from spending or withdrawing affiliate commission balances
+        </label>
+
+        <label className="flex items-center gap-2.5 text-sm text-[#48544F] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={draft.restrictWalletBalances}
+            onChange={(e) =>
+              setDraft({ ...draft, restrictWalletBalances: e.target.checked })
+            }
+            className="w-4 h-4 accent-[#0D5C3E]"
+          />
+          Restrict users from using or funding platform account wallet balances (Admin-managed only)
         </label>
 
         {errorMsg && (

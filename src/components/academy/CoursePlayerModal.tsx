@@ -26,6 +26,7 @@ interface CoursePlayerModalProps {
   quizPassed: boolean;
   learnerName: string;
   customReviews: CourseReview[];
+  restrictAffiliateBalances?: boolean;
   onClose: () => void;
   onLearnerNameChange: (name: string) => void;
   onEnroll: (course: AcademyCourse, paymentReference?: string, paidAmount?: number) => void;
@@ -41,6 +42,7 @@ export function CoursePlayerModal({
   quizPassed,
   learnerName,
   customReviews,
+  restrictAffiliateBalances = true,
   onClose,
   onLearnerNameChange,
   onEnroll,
@@ -439,6 +441,16 @@ export function CoursePlayerModal({
                         className="w-full h-10 px-3 rounded-md border border-[#DDE3E0] bg-white text-sm focus:border-[#0D5C3E] focus:outline-none"
                       />
                     </div>
+
+                    {restrictAffiliateBalances && (
+                      <p className="flex items-start gap-2 rounded-md border border-[#FCD34D] bg-[#FFFBEB] px-3 py-2 text-xs text-[#92400E]">
+                        <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#B45309]" aria-hidden="true" />
+                        <span>
+                          Affiliate commission balances are restricted and cannot be used to pay for
+                          paid courses.
+                        </span>
+                      </p>
+                    )}
 
                     <a
                       href={PAYMENT_LINKS.paystack}

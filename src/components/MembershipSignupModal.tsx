@@ -22,6 +22,8 @@ export interface MembershipRegistration {
 interface MembershipSignupModalProps {
   tier: MembershipTier | null;
   initialMode: 'subscribe' | 'free';
+  restrictAffiliateBalances?: boolean;
+  restrictWalletBalances?: boolean;
   onClose: () => void;
   onComplete: (registration: MembershipRegistration) => void;
   onOpenPrivacy: () => void;
@@ -30,13 +32,18 @@ interface MembershipSignupModalProps {
 export function MembershipSignupModal({
   tier,
   initialMode,
+  restrictAffiliateBalances = true,
+  restrictWalletBalances = true,
   onClose,
   onComplete,
   onOpenPrivacy,
 }: MembershipSignupModalProps) {
   const { formatTextPrices } = useCurrency();
+  const availablePartners = restrictWalletBalances
+    ? PAYMENT_PARTNERS.filter((p) => p.id !== 'gigwork-wallet')
+    : PAYMENT_PARTNERS;
   const [mode, setMode] = useState<'subscribe' | 'free'>(initialMode);
-  const [paymentPartner, setPaymentPartner] = useState<string>(PAYMENT_PARTNERS[0].name);
+  const [paymentPartner, setPaymentPartner] = useState<string>(availablePartners[0].name);
   const [values, setValues] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [completed, setCompleted] = useState<MembershipRegistration | null>(null);
@@ -44,11 +51,11 @@ export function MembershipSignupModal({
   useEffect(() => {
     if (!tier) return;
     setMode(tier.freeSignupAllowed ? initialMode : 'subscribe');
-    setPaymentPartner(PAYMENT_PARTNERS[0].name);
+    setPaymentPartner(availablePartners[0].name);
     setValues({});
     setError('');
     setCompleted(null);
-  }, [tier, initialMode]);
+  }, [tier, initialMode, restrictWalletBalances]);
 
   useEffect(() => {
     if (!tier) return;
@@ -310,12 +317,21 @@ export function MembershipSignupModal({
                       onChange={(e) => setPaymentPartner(e.target.value)}
                       className="w-full h-11 px-3.5 rounded-md border border-[#DDE3E0] bg-[#F7F8F7] text-sm text-[#111916] focus:bg-white focus:border-[#0D5C3E] focus:outline-none"
                     >
-                      {PAYMENT_PARTNERS.map((partner) => (
+                      {availablePartners.map((partner) => (
                         <option key={partner.id} value={partner.name}>
                           {partner.name} · {partner.region}
                         </option>
                       ))}
                     </select>
+                    {restrictWalletBalances && (
+                      <p className="mt-2 flex items-start gap-1.5 text-xs text-[#92400E]">
+                        <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#B45309]" aria-hidden="true" />
+                        <span>
+                          Platform account wallet balances are restricted and managed exclusively by
+                          Admin. Use Paystack, PayPal, M-Pesa, Flutterwave, or Stripe.
+                        </span>
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-4 text-xs text-[#48544F]">
@@ -339,6 +355,15 @@ export function MembershipSignupModal({
                       <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </a>
                   </div>
+                  {restrictAffiliateBalances && (
+                    <p className="text-xs text-[#78350F] bg-[#FEF3C7]/45 border border-[#B45309]/25 rounded-md px-3 py-2 flex items-start gap-2">
+                      <Lock className="w-3.5 h-3.5 text-[#B45309] shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>
+                        Affiliate commission balances cannot be used to pay for memberships. Use
+                        direct wallet funds or a supported payment partner.
+                      </span>
+                    </p>
+                  )}
                 </div>
               )}
 

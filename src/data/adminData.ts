@@ -15,6 +15,7 @@ export type AdminModuleId =
   | 'affiliates'
   | 'withdrawals'
   | 'disputes'
+  | 'drive'
   | 'config';
 
 export interface AdminUserRecord {
@@ -155,12 +156,14 @@ export interface WebsiteConfig {
   websiteUrl: string;
   privacyEmail: string;
   requireInstitutionalApproval: boolean;
+  restrictAffiliateBalances: boolean;
+  restrictWalletBalances: boolean;
 }
 
 export const DEFAULT_WEBSITE_CONFIG: WebsiteConfig = {
   clientsEngaged: '200+',
   clientsEnrolled: '50+',
-  globalReach: '100%',
+  globalReach: '72%',
   announcementEnabled: false,
   announcementText: 'Institutional partnership applications are now open for Q1 2027 cohorts.',
   bookingUrl: BOOKING_URL,
@@ -170,6 +173,8 @@ export const DEFAULT_WEBSITE_CONFIG: WebsiteConfig = {
   websiteUrl: 'https://www.gigworksite.com',
   privacyEmail: 'privacy@gigworksite.com',
   requireInstitutionalApproval: true,
+  restrictAffiliateBalances: true,
+  restrictWalletBalances: true,
 };
 
 export const INITIAL_ADMIN_USERS: AdminUserRecord[] = [

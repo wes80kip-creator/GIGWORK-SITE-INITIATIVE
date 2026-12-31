@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowUpRight, Check, CheckCircle2, Wallet, X } from 'lucide-react';
+import { ArrowUpRight, Check, CheckCircle2, Lock, Wallet, X } from 'lucide-react';
 import {
   PAYMENT_LINKS,
   PAYMENT_PARTNERS,
@@ -14,6 +14,8 @@ interface ProjectPlansModalProps {
   activePlanId: ProjectPlanId | null;
   walletBalance: number;
   quotaUsed: number;
+  restrictAffiliateBalances?: boolean;
+  restrictWalletBalances?: boolean;
   onClose: () => void;
   onTopUpWallet: (amount: number, partner: string) => void;
   onSubscribePlan: (planId: ProjectPlanId) => { ok: boolean; message: string };
@@ -25,6 +27,8 @@ export function ProjectPlansModal({
   activePlanId,
   walletBalance,
   quotaUsed,
+  restrictAffiliateBalances = true,
+  restrictWalletBalances = true,
   onClose,
   onTopUpWallet,
   onSubscribePlan,
@@ -69,6 +73,13 @@ export function ProjectPlansModal({
   };
 
   const handleTopUp = () => {
+    if (restrictWalletBalances) {
+      setFeedback({
+        type: 'err',
+        text: 'Platform account wallet balances are restricted and managed exclusively by Admin. Use Paystack or PayPal checkout below.',
+      });
+      return;
+    }
     onTopUpWallet(topUpAmount, topUpPartner);
     setFeedback({
       type: 'ok',
@@ -178,8 +189,12 @@ export function ProjectPlansModal({
             <div>
               <p className="text-xs text-[#66736D]">Wallet charge rule</p>
               <p className="mt-1 text-xs leading-relaxed text-[#48544F]">
-                Monthly fees deduct directly from your GIGWORK Wallet and renew your exact post
-                quota every billing cycle.
+                {restrictWalletBalances
+                  ? 'Platform account wallet balances are restricted and managed exclusively by Admin. Use Paystack or PayPal checkout below.'
+                  : 'Monthly fees deduct directly from your GIGWORK Wallet and renew your exact post quota every billing cycle.'}
+                {restrictAffiliateBalances
+                  ? ' Affiliate commission balances are restricted and cannot be used.'
+                  : ''}
               </p>
             </div>
           </div>
@@ -304,9 +319,28 @@ export function ProjectPlansModal({
                     Fund GIGWORK Wallet
                   </h4>
                   <p className="text-xs text-[#66736D] mt-0.5">
-                    Add wallet credit using any supported payment partner to cover monthly posting
-                    subscriptions and quota charges.
+                    {restrictWalletBalances
+                      ? 'Platform wallet balances are locked to Admin management only. Pay directly via Paystack or PayPal below.'
+                      : 'Add wallet credit using any supported payment partner to cover monthly posting subscriptions and quota charges.'}
                   </p>
+                  {restrictWalletBalances && (
+                    <p className="mt-2.5 flex items-start gap-2 rounded-md border border-[#FCD34D] bg-[#FFFBEB] px-3 py-2 text-xs text-[#92400E]">
+                      <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#B45309]" aria-hidden="true" />
+                      <span>
+                        Users are restricted from spending or funding platform account wallet
+                        balances. Only Admin can credit, debit, or adjust wallet balances.
+                      </span>
+                    </p>
+                  )}
+                  {restrictAffiliateBalances && (
+                    <p className="mt-2 flex items-start gap-2 rounded-md border border-[#FCD34D] bg-[#FFFBEB] px-3 py-2 text-xs text-[#92400E]">
+                      <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#B45309]" aria-hidden="true" />
+                      <span>
+                        Affiliate commission balances cannot be converted, transferred, or spent on
+                        posting plans, wallet top-ups, or marketplace services.
+                      </span>
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
@@ -319,9 +353,10 @@ export function ProjectPlansModal({
                     </label>
                     <select
                       id="wallet-amount"
+                      disabled={restrictWalletBalances}
                       value={topUpAmount}
                       onChange={(e) => setTopUpAmount(Number(e.target.value))}
-                      className="w-full h-10 px-3 rounded-md border border-[#DDE3E0] bg-[#F7F8F7] text-sm text-[#111916]"
+                      className="w-full h-10 px-3 rounded-md border border-[#DDE3E0] bg-[#F7F8F7] text-sm text-[#111916] disabled:opacity-50"
                     >
                       <option value={5}>{formatPrice(5)}</option>
                       <option value={10}>{formatPrice(10)}</option>
@@ -339,9 +374,10 @@ export function ProjectPlansModal({
                     </label>
                     <select
                       id="wallet-partner"
+                      disabled={restrictWalletBalances}
                       value={topUpPartner}
                       onChange={(e) => setTopUpPartner(e.target.value)}
-                      className="w-full h-10 px-3 rounded-md border border-[#DDE3E0] bg-[#F7F8F7] text-sm text-[#111916]"
+                      className="w-full h-10 px-3 rounded-md border border-[#DDE3E0] bg-[#F7F8F7] text-sm text-[#111916] disabled:opacity-50"
                     >
                       {PAYMENT_PARTNERS.filter((p) => p.id !== 'gigwork-wallet').map((partner) => (
                         <option key={partner.id} value={partner.name}>
@@ -353,10 +389,11 @@ export function ProjectPlansModal({
 
                   <button
                     type="button"
+                    disabled={restrictWalletBalances}
                     onClick={handleTopUp}
-                    className="h-10 px-4 rounded-md bg-[#111916] text-white text-sm font-medium hover:bg-[#0D5C3E] transition-colors cursor-pointer whitespace-nowrap"
+                    className="h-10 px-4 rounded-md bg-[#111916] text-white text-sm font-medium hover:bg-[#0D5C3E] transition-colors disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
                   >
-                    Add Wallet Credit
+                    {restrictWalletBalances ? 'Admin Managed Only' : 'Add Wallet Credit'}
                   </button>
                 </div>
 

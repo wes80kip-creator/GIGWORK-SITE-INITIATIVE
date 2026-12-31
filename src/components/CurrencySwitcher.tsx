@@ -19,6 +19,14 @@ export function CurrencySwitcher({
         ? 'border-[#DDE3E0] bg-white text-[#111916] h-10'
         : 'border-[#DDE3E0] bg-white text-[#111916] h-9';
 
+  const globalCurrencies = CURRENCIES.filter((item) => item.region === 'global');
+  const africaCurrencies = CURRENCIES.filter((item) => item.region === 'africa');
+
+  const formatOption = (item: (typeof CURRENCIES)[number]) =>
+    variant === 'compact'
+      ? `${item.code} (${item.symbol})`
+      : `${item.code} (${item.symbol}) — ${item.label}`;
+
   return (
     <label
       className={`inline-flex items-center gap-1.5 px-2.5 rounded-md border text-xs font-medium transition-colors focus-within:border-[#0D5C3E] shrink-0 ${wrapperClass} ${className}`}
@@ -36,17 +44,28 @@ export function CurrencySwitcher({
           variant === 'dark' ? 'text-white' : 'text-[#111916]'
         }`}
       >
-        {CURRENCIES.map((item) => (
-          <option
-            key={item.code}
-            value={item.code}
-            className="bg-white text-[#111916]"
-          >
-            {variant === 'compact'
-              ? `${item.code} (${item.symbol})`
-              : `${item.code} (${item.symbol}) — ${item.label}`}
-          </option>
-        ))}
+        <optgroup label="Global Currencies" className="bg-white text-[#111916] font-sans">
+          {globalCurrencies.map((item) => (
+            <option
+              key={item.code}
+              value={item.code}
+              className="bg-white text-[#111916] font-mono"
+            >
+              {formatOption(item)}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="African Currencies" className="bg-white text-[#111916] font-sans">
+          {africaCurrencies.map((item) => (
+            <option
+              key={item.code}
+              value={item.code}
+              className="bg-white text-[#111916] font-mono"
+            >
+              {formatOption(item)}
+            </option>
+          ))}
+        </optgroup>
       </select>
     </label>
   );
